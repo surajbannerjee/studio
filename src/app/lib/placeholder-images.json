@@ -1,0 +1,35 @@
+
+{
+  "placeholderImages": [
+    {
+      "id": "hero-fitness",
+      "description": "Premium fitness motivation background",
+      "imageUrl": "https://picsum.photos/seed/disciplinex-1/800/1200",
+      "imageHint": "fitness athlete"
+    },
+    {
+      "id": "healthy-breakfast",
+      "description": "High protein egg breakfast",
+      "imageUrl": "https://picsum.photos/seed/disciplinex-2/400/300",
+      "imageHint": "healthy breakfast"
+    },
+    {
+      "id": "chicken-meal",
+      "description": "High protein chicken and rice meal",
+      "imageUrl": "https://picsum.photos/seed/disciplinex-3/400/300",
+      "imageHint": "chicken food"
+    },
+    {
+      "id": "water-tracking",
+      "description": "Fresh water splash for hydration",
+      "imageUrl": "https://picsum.photos/seed/disciplinex-4/400/300",
+      "imageHint": "water glass"
+    },
+    {
+      "id": "workout-pushup",
+      "description": "Athlete performing pushups",
+      "imageUrl": "https://picsum.photos/seed/disciplinex-5/400/300",
+      "imageHint": "workout exercise"
+    }
+  ]
+}
