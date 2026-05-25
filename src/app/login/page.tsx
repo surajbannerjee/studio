@@ -5,12 +5,13 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { signInWithEmailAndPassword, signInWithPopup, onAuthStateChanged } from "firebase/auth";
-import { auth, googleProvider } from "@/lib/firebase";
-import { Zap, Mail, Lock, LogIn, ChevronLeft, Loader2, UserCheck } from "lucide-react";
+import { auth, googleProvider, isConfigValid } from "@/lib/firebase";
+import { Zap, Mail, Lock, LogIn, ChevronLeft, Loader2, UserCheck, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -23,20 +24,27 @@ export default function LoginPage() {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       if (user) {
+        // If real user is found, clear demo flag
+        localStorage.removeItem("disciplinex_demo_mode");
         router.push("/dashboard");
+      } else {
+        setCheckingAuth(false);
       }
-      setCheckingAuth(false);
     });
-    // Safety timeout for auth check
-    const timer = setTimeout(() => setCheckingAuth(false), 3000);
-    return () => {
-      unsubscribe();
-      clearTimeout(timer);
-    };
+    return () => unsubscribe();
   }, [router]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isConfigValid) {
+      toast({
+        variant: "destructive",
+        title: "Configuration Missing",
+        description: "Firebase API Key is missing. Please use Demo Mode or set up environment variables.",
+      });
+      return;
+    }
+
     setLoading(true);
     try {
       await signInWithEmailAndPassword(auth, email, password);
@@ -44,14 +52,17 @@ export default function LoginPage() {
         title: "Welcome Back",
         description: "Successfully signed in.",
       });
-      router.push("/dashboard");
     } catch (error: any) {
+      console.error("Login error:", error);
+      let message = "Invalid credentials. Please try again.";
+      if (error.code === 'auth/user-not-found') message = "No user found with this email.";
+      if (error.code === 'auth/wrong-password') message = "Incorrect password.";
+      if (error.code === 'auth/invalid-email') message = "Invalid email format.";
+      
       toast({
         variant: "destructive",
-        title: "Authentication Failed",
-        description: error.code === 'auth/user-not-found' 
-          ? "No user found with this email. Please sign up." 
-          : "Invalid credentials or Firebase not configured.",
+        title: "Sign In Failed",
+        description: message,
       });
     } finally {
       setLoading(false);
@@ -59,15 +70,24 @@ export default function LoginPage() {
   };
 
   const handleGoogleLogin = async () => {
+    if (!isConfigValid) {
+      toast({
+        variant: "destructive",
+        title: "Configuration Missing",
+        description: "Firebase is not configured. Google Sign-In requires a real project.",
+      });
+      return;
+    }
+
     setLoading(true);
     try {
       await signInWithPopup(auth, googleProvider);
-      router.push("/dashboard");
     } catch (error: any) {
+      console.error("Google Auth Error:", error);
       toast({
         variant: "destructive",
         title: "Google Login Failed",
-        description: "Please check if Google Auth is enabled in your Firebase console.",
+        description: error.message || "Please ensure Google Auth is enabled in Firebase Console.",
       });
     } finally {
       setLoading(false);
@@ -75,9 +95,11 @@ export default function LoginPage() {
   };
 
   const handleDemoLogin = () => {
+    // Set a flag to bypass auth check in dashboard
+    localStorage.setItem("disciplinex_demo_mode", "true");
     toast({
       title: "Demo Mode Active",
-      description: "Entering with guest privileges.",
+      description: "Entering dashboard with guest privileges.",
     });
     router.push("/dashboard");
   };
@@ -92,7 +114,7 @@ export default function LoginPage() {
 
   return (
     <div className="flex flex-col min-h-screen bg-background p-6">
-      <header className="flex items-center mb-12">
+      <header className="flex items-center mb-8">
         <Button 
           variant="ghost" 
           size="icon" 
@@ -104,6 +126,16 @@ export default function LoginPage() {
       </header>
 
       <main className="flex-1 flex flex-col max-w-sm mx-auto w-full">
+        {!isConfigValid && (
+          <Alert variant="destructive" className="mb-6 rounded-2xl bg-destructive/10 border-destructive/20">
+            <AlertCircle className="h-4 w-4" />
+            <AlertTitle>Firebase Not Connected</AlertTitle>
+            <AlertDescription className="text-xs">
+              Real authentication requires API keys. Use <strong>Demo Mode</strong> to explore.
+            </AlertDescription>
+          </Alert>
+        )}
+
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -113,7 +145,7 @@ export default function LoginPage() {
             <Zap className="w-8 h-8 text-primary fill-primary/20" />
           </div>
           <h1 className="text-3xl font-headline font-bold tracking-tight">Access Matrix</h1>
-          <p className="text-muted-foreground mt-1 font-medium italic">Sign in to continue your journey</p>
+          <p className="text-muted-foreground mt-1 font-medium italic text-sm">Continue your transformation</p>
         </motion.div>
 
         <form onSubmit={handleLogin} className="space-y-4">
@@ -166,10 +198,10 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="flex flex-col gap-3">
           <Button
             variant="outline"
-            className="h-12 rounded-xl border-white/10 glass"
+            className="h-12 rounded-xl border-white/10 glass w-full"
             onClick={handleGoogleLogin}
             disabled={loading}
           >
@@ -179,7 +211,7 @@ export default function LoginPage() {
               <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" fill="#FBBC05"/>
               <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
             </svg>
-            Google
+            Sign in with Google
           </Button>
           <Button
             variant="outline"
@@ -187,14 +219,14 @@ export default function LoginPage() {
             onClick={handleDemoLogin}
           >
             <UserCheck className="mr-2 w-4 h-4" />
-            Demo Mode
+            Try Demo Mode
           </Button>
         </div>
 
         <p className="mt-8 text-center text-sm text-muted-foreground">
-          New to the platform?{" "}
+          New warrior?{" "}
           <button onClick={() => router.push("/signup")} className="text-primary font-bold underline-offset-4 hover:underline">
-            Join Now
+            Join the Matrix
           </button>
         </p>
       </main>
