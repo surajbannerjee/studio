@@ -1,12 +1,12 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { signInWithEmailAndPassword, signInWithPopup } from "firebase/auth";
+import { signInWithEmailAndPassword, signInWithPopup, onAuthStateChanged } from "firebase/auth";
 import { auth, googleProvider } from "@/lib/firebase";
-import { Zap, Mail, Lock, LogIn, ChevronLeft } from "lucide-react";
+import { Zap, Mail, Lock, LogIn, ChevronLeft, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,18 +18,33 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [checkingAuth, setCheckingAuth] = useState(true);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      if (user) {
+        router.push("/dashboard");
+      }
+      setCheckingAuth(false);
+    });
+    return () => unsubscribe();
+  }, [router]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     try {
       await signInWithEmailAndPassword(auth, email, password);
+      toast({
+        title: "Welcome Back",
+        description: "Successfully signed in.",
+      });
       router.push("/dashboard");
     } catch (error: any) {
       toast({
         variant: "destructive",
         title: "Authentication Failed",
-        description: error.message,
+        description: error.message || "Invalid credentials. Please try again.",
       });
     } finally {
       setLoading(false);
@@ -37,17 +52,32 @@ export default function LoginPage() {
   };
 
   const handleGoogleLogin = async () => {
+    setLoading(true);
     try {
       await signInWithPopup(auth, googleProvider);
+      toast({
+        title: "Success",
+        description: "Signed in with Google.",
+      });
       router.push("/dashboard");
     } catch (error: any) {
       toast({
         variant: "destructive",
         title: "Google Login Failed",
-        description: error.message,
+        description: error.message || "Something went wrong with Google Sign-in.",
       });
+    } finally {
+      setLoading(false);
     }
   };
+
+  if (checkingAuth) {
+    return (
+      <div className="flex items-center justify-center min-h-screen bg-background">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col min-h-screen bg-background p-6">
@@ -111,8 +141,8 @@ export default function LoginPage() {
             className="w-full h-12 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold"
             disabled={loading}
           >
-            {loading ? "Signing in..." : "Sign In"}
-            <LogIn className="ml-2 w-4 h-4" />
+            {loading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : "Sign In"}
+            {!loading && <LogIn className="ml-2 w-4 h-4" />}
           </Button>
         </form>
 
@@ -129,6 +159,7 @@ export default function LoginPage() {
           variant="outline"
           className="h-12 rounded-xl border-white/10 glass"
           onClick={handleGoogleLogin}
+          disabled={loading}
         >
           <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24">
             <path
