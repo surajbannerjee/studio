@@ -10,7 +10,7 @@ import {
   Zap, Flame, Droplets, Dumbbell, CigaretteOff, 
   Moon, Sun, Sunrise, Sunset, CheckCircle2, 
   LayoutDashboard, User, Plus, TrendingUp, Utensils, 
-  ArrowUpRight, Info, LogOut, ChevronRight
+  ArrowUpRight, Info, LogOut, ChevronRight, Activity
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -80,14 +80,24 @@ export default function DashboardPage() {
   const [smokingCount, setSmokingCount] = useState(2);
   const [completedHabits, setCompletedHabits] = useState<string[]>([]);
   const [isMorning, setIsMorning] = useState(true);
+  const [isDemo, setIsDemo] = useState(false);
 
   useEffect(() => {
+    // Check if demo mode is enabled in local storage
+    const demoMode = localStorage.getItem("disciplinex_demo_mode") === "true";
+    setIsDemo(demoMode);
+
     const unsubscribe = onAuthStateChanged(auth, async (u) => {
       if (u) {
         setUser(u);
         loadMotivation(u.displayName || "Warrior");
-      } else {
+      } else if (!demoMode) {
+        // Only redirect if NOT in demo mode and no user found
         router.push("/login");
+      } else {
+        // Demo mode fallback
+        setUser({ displayName: "Demo Warrior" });
+        loadMotivation("Demo Warrior");
       }
     });
 
@@ -98,7 +108,7 @@ export default function DashboardPage() {
     setIsMorning(hour < 12);
 
     return () => unsubscribe();
-  }, []);
+  }, [router]);
 
   const loadMotivation = async (name: string) => {
     try {
@@ -120,10 +130,10 @@ export default function DashboardPage() {
     setCompletedHabits(prev => 
       prev.includes(id) ? prev.filter(h => h !== id) : [...prev, id]
     );
-    // Haptic simulation animation logic could be here
   };
 
   const handleLogout = async () => {
+    localStorage.removeItem("disciplinex_demo_mode");
     await signOut(auth);
     router.push("/");
   };
@@ -140,6 +150,7 @@ export default function DashboardPage() {
             <h3 className="text-muted-foreground font-medium text-sm flex items-center gap-2">
               {isMorning ? <Sunrise className="w-4 h-4 text-primary" /> : <Sunset className="w-4 h-4 text-primary" />}
               {greeting}, {user?.displayName?.split(' ')[0] || "Warrior"}
+              {isDemo && <span className="ml-2 px-1.5 py-0.5 rounded bg-primary/10 text-[10px] text-primary font-bold">DEMO</span>}
             </h3>
             <h1 className="text-2xl font-headline font-bold">DisciplineX Matrix</h1>
           </div>
@@ -273,7 +284,6 @@ export default function DashboardPage() {
           </TabsContent>
 
           <TabsContent value="health" className="mt-6 space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-            {/* Water Tracker Animated */}
             <Card className="rounded-3xl glass border-white/5 overflow-hidden">
               <CardContent className="p-6 space-y-4">
                 <div className="flex items-center justify-between">
@@ -309,7 +319,6 @@ export default function DashboardPage() {
               </CardContent>
             </Card>
 
-            {/* Smoking Reduction */}
             <Card className="rounded-3xl bg-destructive/5 border-destructive/20 overflow-hidden">
               <CardContent className="p-6 space-y-4">
                 <div className="flex items-center justify-between">
@@ -348,7 +357,6 @@ export default function DashboardPage() {
           </TabsContent>
 
           <TabsContent value="analytics" className="mt-6 space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-             {/* Weight Transformation Chart */}
              <Card className="rounded-3xl glass border-white/5 p-6">
                 <div className="mb-6 flex items-center justify-between">
                   <div>
@@ -378,23 +386,6 @@ export default function DashboardPage() {
                   </ResponsiveContainer>
                 </div>
              </Card>
-
-             <div className="grid grid-cols-2 gap-4">
-               <Card className="rounded-3xl glass border-white/5 p-4 space-y-2">
-                  <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Consistency</p>
-                  <h4 className="text-xl font-headline font-bold text-primary">94%</h4>
-                  <div className="w-full h-1 bg-white/5 rounded-full overflow-hidden">
-                    <div className="w-[94%] h-full bg-primary" />
-                  </div>
-               </Card>
-               <Card className="rounded-3xl glass border-white/5 p-4 space-y-2">
-                  <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Avg Water</p>
-                  <h4 className="text-xl font-headline font-bold text-secondary">2.8L</h4>
-                  <div className="w-full h-1 bg-white/5 rounded-full overflow-hidden">
-                    <div className="w-[85%] h-full bg-secondary" />
-                  </div>
-               </Card>
-             </div>
           </TabsContent>
         </Tabs>
       </main>
@@ -423,103 +414,6 @@ export default function DashboardPage() {
           <span className="text-[9px] font-bold uppercase tracking-wider">Stats</span>
         </Button>
       </nav>
-
-      {/* Diet Overlay/Content (Simplified for demo) */}
-      <AnimatePresence>
-        {activeTab === 'diet' && (
-          <motion.div 
-            initial={{ opacity: 0, y: 50 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 50 }}
-            className="fixed inset-0 bg-background z-[60] overflow-y-auto pt-8 px-6 pb-24"
-          >
-            <div className="flex items-center justify-between mb-8">
-              <h1 className="text-3xl font-headline font-bold tracking-tight">Fuel Matrix</h1>
-              <Button variant="ghost" size="icon" onClick={() => setActiveTab('routine')} className="rounded-full glass border-white/5">
-                <ChevronRight className="w-6 h-6 rotate-90" />
-              </Button>
-            </div>
-            
-            <div className="space-y-6">
-              <Card className="rounded-3xl glass border-white/5 overflow-hidden">
-                <div className="relative h-48">
-                  <img src="https://picsum.photos/seed/disciplinex-2/400/300" alt="Breakfast" className="w-full h-full object-cover" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent" />
-                  <div className="absolute bottom-4 left-4">
-                    <span className="px-2 py-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold uppercase tracking-widest">Recommended</span>
-                    <h3 className="text-xl font-headline font-bold mt-1 text-foreground">Egg & Veggie Oats</h3>
-                  </div>
-                </div>
-                <CardContent className="p-5 space-y-3">
-                  <div className="flex items-center gap-6">
-                    <div>
-                      <p className="text-[10px] font-bold text-muted-foreground uppercase">Protein</p>
-                      <p className="text-lg font-bold text-primary">24g</p>
-                    </div>
-                    <div>
-                      <p className="text-[10px] font-bold text-muted-foreground uppercase">Calories</p>
-                      <p className="text-lg font-bold">320</p>
-                    </div>
-                    <div>
-                      <p className="text-[10px] font-bold text-muted-foreground uppercase">Timing</p>
-                      <p className="text-lg font-bold text-secondary">07:30 AM</p>
-                    </div>
-                  </div>
-                  <div className="pt-2 border-t border-white/5">
-                    <p className="text-sm text-muted-foreground italic">"High bioavailability protein sources for maximum muscle recovery."</p>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="rounded-3xl glass border-white/5 overflow-hidden">
-                <div className="relative h-48">
-                  <img src="https://picsum.photos/seed/disciplinex-3/400/300" alt="Lunch" className="w-full h-full object-cover" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent" />
-                  <div className="absolute bottom-4 left-4">
-                    <span className="px-2 py-1 rounded-full bg-secondary text-secondary-foreground text-[10px] font-bold uppercase tracking-widest">Hostel Friendly</span>
-                    <h3 className="text-xl font-headline font-bold mt-1 text-foreground">Chicken & Brown Rice</h3>
-                  </div>
-                </div>
-                <CardContent className="p-5 space-y-3">
-                   <div className="flex items-center gap-6">
-                    <div>
-                      <p className="text-[10px] font-bold text-muted-foreground uppercase">Protein</p>
-                      <p className="text-lg font-bold text-primary">38g</p>
-                    </div>
-                    <div>
-                      <p className="text-[10px] font-bold text-muted-foreground uppercase">Calories</p>
-                      <p className="text-lg font-bold">450</p>
-                    </div>
-                    <div>
-                      <p className="text-[10px] font-bold text-muted-foreground uppercase">Timing</p>
-                      <p className="text-lg font-bold text-secondary">01:30 PM</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
-  );
-}
-
-function Activity(props: any) {
-  return (
-    <svg
-      {...props}
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
-    </svg>
   );
 }

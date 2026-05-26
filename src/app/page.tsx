@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { auth } from "@/lib/firebase";
 import { onAuthStateChanged } from "firebase/auth";
 import { Zap, ShieldCheck, ArrowRight } from "lucide-react";
@@ -17,10 +17,18 @@ export default function Home() {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       setUser(user);
-      setTimeout(() => setLoading(false), 2000); // Artificial splash delay
+      // Artificial splash delay for aesthetic effect
+      const timer = setTimeout(() => setLoading(false), 1500);
+      return () => clearTimeout(timer);
     });
     return () => unsubscribe();
   }, []);
+
+  useEffect(() => {
+    if (!loading && user) {
+      router.push("/dashboard");
+    }
+  }, [loading, user, router]);
 
   if (loading) {
     return (
@@ -54,10 +62,9 @@ export default function Home() {
     );
   }
 
-  if (user) {
-    router.push("/dashboard");
-    return null;
-  }
+  // If user is already logged in, the useEffect will handle the push. 
+  // We return null here to avoid rendering the landing page briefly.
+  if (user) return null;
 
   return (
     <div className="flex flex-col min-h-screen bg-background relative overflow-hidden">
